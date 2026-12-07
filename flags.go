@@ -103,6 +103,9 @@ func buildFlags(name string, description string, fields *ezFields, errorHandling
 		case time.Time:
 			flags.String(flagName, formatDatetime(f.Value().(time.Time)), help)
 
+		case time.Duration:
+			flags.Duration(flagName, v, help)
+
 		case slog.Level:
 			flags.String(flagName, v.String(), help)
 		}

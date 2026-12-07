@@ -54,6 +54,7 @@ func TestBuildUsage(t *testing.T) {
 	expected := `Environment variables:
 				 FOO_MY_BOOL - bool
              FOO_MY_DATETIME - datetime
+             FOO_MY_DURATION - duration
                 FOO_MY_FLOAT - float
                   FOO_MY_INT - int
                FOO_MY_STRING - string

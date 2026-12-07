@@ -20,6 +20,7 @@ type allKinds struct {
 	MyBool     bool
 	MyString   string
 	MyDatetime time.Time
+	MyDuration time.Duration
 }
 
 type allTypes struct {
@@ -40,6 +41,7 @@ type allTypes struct {
 	MyStrings  []string
 	MyInts     []int
 	MyDatetime time.Time
+	MyDuration time.Duration
 	MyLogLevel slog.Level
 }
 
@@ -106,6 +108,12 @@ func TestSetValue(t *testing.T) {
 		{"my_datetime", "2018-04-03T05:30:00.123+07:00", false, "2018-04-03 05:30:00.123 +0700 +0700"},
 		{"my_datetime", "notdate", true, ""},
 
+		{"my_duration", "30s", false, "30s"},
+		{"my_duration", "1h30m", false, "1h30m0s"},
+		{"my_duration", "500ms", false, "500ms"},
+		{"my_duration", "30", true, ""},
+		{"my_duration", "wat", true, ""},
+
 		{"my_log_level", "info", false, "INFO"},
 		{"my_log_level", "ERROR", false, "ERROR"},
 		{"my_log_level", "crazy", true, ""},
@@ -133,11 +141,12 @@ func TestSetValue(t *testing.T) {
 func TestEndToEnd(t *testing.T) {
 	at := &allTypes{}
 	conf := NewLoader(at, "foo", "description", []string{"testdata/missing.toml", "testdata/fields.toml", "testdata/simple.toml"})
-	conf.SetArgs("-my-int=48", "-my-log-level=error")
+	conf.SetArgs("-my-int=48", "-my-log-level=error", "-my-duration=2m")
 	err := conf.Load()
 	assert.NoError(t, err)
 	assert.Equal(t, 48, at.MyInt)
 	assert.Equal(t, slog.LevelError, at.MyLogLevel)
+	assert.Equal(t, 2*time.Minute, at.MyDuration)
 }
 
 func TestNameTagValidation(t *testing.T) {

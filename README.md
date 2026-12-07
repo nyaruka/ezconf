@@ -23,6 +23,7 @@ in your struct of the following types:
  * `bool`
  * `string`
  * `time.Time` as strings in the following formats: `2018-04-02`, `15:30:02`, `2018-04-02T15:30:02.000` and `2018-04-03T05:30:00.123+07:00`
+ * `time.Duration` as strings with units e.g. `30s`, `500ms` or `1h30m`
  * `slog.Level` as strings e.g. `info`
 
 Anonymous embedded structs are flattened, so their fields are loaded exactly as if they were declared directly on

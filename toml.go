@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/naoina/toml"
 	"github.com/naoina/toml/ast"
@@ -65,15 +66,28 @@ func parseTOML(data []byte, fields *ezFields) error {
 
 	for _, key := range keys {
 		owner := -1
+		var field reflect.StructField
 		for i, es := range fields.structs {
-			if definesTOMLKey(reflect.TypeOf(es.ptr).Elem(), key) {
-				owner = i
+			if sf, ok := tomlField(reflect.TypeOf(es.ptr).Elem(), key); ok {
+				owner, field = i, sf
 				break
 			}
 		}
 		if owner < 0 {
 			return fmt.Errorf("line %d: unknown key '%s'", tomlLine(table.Fields[key]), key)
 		}
+
+		// the decoder would read an integer into a duration as nanoseconds, so we decode them ourselves
+		// from strings only
+		if field.Type == durationType {
+			d, err := parseTOMLDuration(key, table.Fields[key])
+			if err != nil {
+				return err
+			}
+			reflect.ValueOf(fields.structs[owner].ptr).Elem().FieldByIndex(field.Index).SetInt(int64(d))
+			continue
+		}
+
 		owned[owner][key] = table.Fields[key]
 	}
 
@@ -95,10 +109,12 @@ var tomlConfig = &toml.Config{
 	FieldToKey:    camelKey,
 }
 
-// Returns whether the given struct type has a field which the decoder would set from the given TOML key,
-// matching the same way it does. Embedded structs don't count as they're decoded from the top level keys
-// they own rather than as a table.
-func definesTOMLKey(typ reflect.Type, key string) bool {
+var durationType = reflect.TypeOf(time.Duration(0))
+
+// Returns the field of the given struct type which the decoder would set from the given TOML key, matching
+// the same way it does. Embedded structs don't count as they're decoded from the top level keys they own
+// rather than as a table.
+func tomlField(typ reflect.Type, key string) (reflect.StructField, bool) {
 	normKey := camelNormalizer(typ, key)
 
 	for i := range typ.NumField() {
@@ -110,16 +126,31 @@ func definesTOMLKey(typ reflect.Type, key string) bool {
 		// a toml tag names the key explicitly and isn't normalized
 		if tag, _, _ := strings.Cut(ft.Tag.Get("toml"), ","); tag != "" {
 			if tag == key {
-				return true
+				return ft, true
 			}
 			continue
 		}
 
 		if camelNormalizer(typ, ft.Name) == normKey {
-			return true
+			return ft, true
 		}
 	}
-	return false
+	return reflect.StructField{}, false
+}
+
+// parses the value of a top level duration key, which must be a string
+func parseTOMLDuration(key string, node any) (time.Duration, error) {
+	kv, ok := node.(*ast.KeyValue)
+	if ok {
+		if s, ok := kv.Value.(*ast.String); ok {
+			d, err := time.ParseDuration(s.Value)
+			if err != nil {
+				return 0, fmt.Errorf("line %d: invalid duration '%s' for key '%s'", kv.Line, s.Value, key)
+			}
+			return d, nil
+		}
+	}
+	return 0, fmt.Errorf("line %d: key '%s' must be a duration string such as \"30s\"", tomlLine(node), key)
 }
 
 // returns the line that the given top level entry of a TOML document appears on
