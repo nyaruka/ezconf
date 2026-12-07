@@ -1,3 +1,8 @@
+## v0.9.0 (2026-12-07)
+ * Add support for time.Duration fields
+ * Switch CHANGELOG headers to ATX style
+ * Drop .gitignore entries for the retired deploy tooling
+
 ## v0.8.0 (2026-09-10)
  * Add support for anonymous embedded structs, whose fields are loaded as if declared on the config struct
  * Panic on config structs which can't be loaded, as that's a development error rather than a configuration one
