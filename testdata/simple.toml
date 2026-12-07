@@ -2,6 +2,7 @@
 my_int = 32
 my_bool = true
 my_datetime = 2018-04-03T05:30:00Z
+my_duration = "30s"
 my_log_level = "info"
 my_ints = [10, 20, 30]
 my_strings = ["foo", "bar"]

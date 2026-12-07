@@ -15,6 +15,7 @@ func TestBuildFlags(t *testing.T) {
 		MyBool:     true,
 		MyString:   "foobar",
 		MyDatetime: time.Date(2018, 3, 5, 12, 30, 0, 0, time.UTC),
+		MyDuration: 30 * time.Second,
 	}
 	fs := buildFlags("foo", "description", toFields(t, &as), flag.ContinueOnError)
 
@@ -28,6 +29,7 @@ func TestBuildFlags(t *testing.T) {
 		{"my-bool", "set value for my_bool", "true"},
 		{"my-string", "set value for my_string", "foobar"},
 		{"my-datetime", "set value for my_datetime", "2018-03-05T12:30:00Z"},
+		{"my-duration", "set value for my_duration", "30s"},
 	}
 
 	for _, ef := range flags {
@@ -59,6 +61,7 @@ func TestBuildFlags(t *testing.T) {
 		"-my-int32=65",
 		"-my-bool=false",
 		"-my-datetime=2018-04-05T12:30:00Z",
+		"-my-duration=1h30m",
 	}
 	values, err := parseFlags(fs, args)
 	if err != nil {
@@ -75,6 +78,7 @@ func TestBuildFlags(t *testing.T) {
 		{"my_bool", "my-bool", "false"},
 		{"my_string", "my-string", "foozap"},
 		{"my_datetime", "my-datetime", "2018-04-05T12:30:00Z"},
+		{"my_duration", "my-duration", "1h30m0s"},
 	}
 
 	for _, tc := range tcs {

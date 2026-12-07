@@ -305,6 +305,9 @@ func parseValue(current any, value string) (any, error) {
 		}
 		return t, nil
 
+	case time.Duration:
+		return time.ParseDuration(value)
+
 	case slog.Level:
 		var level slog.Level
 		if err := level.UnmarshalText([]byte(value)); err != nil {
@@ -349,6 +352,7 @@ func buildFields(config any) *ezFields {
 				[]string,
 				[]int,
 				time.Time,
+				time.Duration,
 				slog.Level:
 				qualified := es.path + f.Name()
 				name := f.Tag("name")

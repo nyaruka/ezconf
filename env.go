@@ -44,6 +44,8 @@ func buildEnvUsage(name string, fields *ezFields) string {
 			fmt.Fprintf(&usage, "    % 40s - comma separated string list\n", env)
 		case time.Time:
 			fmt.Fprintf(&usage, "    % 40s - datetime\n", env)
+		case time.Duration:
+			fmt.Fprintf(&usage, "    % 40s - duration\n", env)
 		}
 	}
 	return usage.String()

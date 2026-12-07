@@ -12,6 +12,7 @@ type simpleStruct struct {
 	MyInt      int
 	MyBool     bool
 	MyDatetime time.Time
+	MyDuration time.Duration
 	MyLogLevel slog.Level
 
 	MyInts    []int
@@ -33,6 +34,52 @@ func TestParsing(t *testing.T) {
 	assert.Equal(t, []string{"foo", "bar"}, s.MyStrings)
 	assert.Equal(t, 64, s.Nested.NestedInt)
 	assert.Equal(t, time.Date(2018, 4, 3, 5, 30, 0, 0, time.UTC), s.MyDatetime)
+	assert.Equal(t, 30*time.Second, s.MyDuration)
+	assert.Equal(t, slog.LevelInfo, s.MyLogLevel)
+}
+
+func TestParsingDurations(t *testing.T) {
+	type Timeouts struct {
+		Connect time.Duration
+		Read    time.Duration `name:"read_timeout"`
+	}
+	type config struct {
+		Timeouts
+		Interval time.Duration
+		MyInt    int
+	}
+
+	parse := func(doc string) (*config, error) {
+		c := &config{Interval: time.Minute}
+		return c, parseTOML([]byte(doc), toFields(t, c))
+	}
+
+	// durations are strings with units, on the struct's own fields and promoted ones alike
+	c, err := parse("interval = \"1h30m\"\nconnect = \"500ms\"\nread_timeout = \"15s\"\nmy_int = 1\n")
+	assert.NoError(t, err)
+	assert.Equal(t, 90*time.Minute, c.Interval)
+	assert.Equal(t, 500*time.Millisecond, c.Connect)
+	assert.Equal(t, 15*time.Second, c.Read)
+	assert.Equal(t, 1, c.MyInt)
+
+	// a duration that isn't set keeps its default
+	c, err = parse("my_int = 1\n")
+	assert.NoError(t, err)
+	assert.Equal(t, time.Minute, c.Interval)
+
+	// an integer isn't read as nanoseconds, it's an error
+	_, err = parse("my_int = 1\ninterval = 30\n")
+	assert.EqualError(t, err, "line 2: key 'interval' must be a duration string such as \"30s\"")
+
+	_, err = parse("connect = 0.5\n")
+	assert.EqualError(t, err, "line 1: key 'connect' must be a duration string such as \"30s\"")
+
+	// as is a string without units
+	_, err = parse("interval = \"30\"\n")
+	assert.EqualError(t, err, "line 1: invalid duration '30' for key 'interval'")
+
+	_, err = parse("read_timeout = \"soon\"\n")
+	assert.EqualError(t, err, "line 1: invalid duration 'soon' for key 'read_timeout'")
 }
 
 func TestParsingEmbedded(t *testing.T) {
